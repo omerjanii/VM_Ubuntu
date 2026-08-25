@@ -1,0 +1,49 @@
+yaml
+version: "3.9"
+services:
+  web:
+    build: .
+    ports:
+      - "8081:80"
+    volumes:
+      - ./src:/var/www/html
+    environment:
+      - DB_HOST=db
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: "ChangeThisPassword!"
+      MYSQL_DATABASE: "task_manager"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./src/task_manager.sql:/docker-entrypoint-initdb.d/init.sql   # >>> YOUR CODE HERE: confirm this path matches your .sql file
+    ports:
+      - "3306:3306"
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pChangeThisPassword!"]
+      interval: 5s
+      timeout: 10s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  app-network:
+    driver: bridge
